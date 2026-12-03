@@ -179,7 +179,7 @@ index 28e5a3a8..63559d7e 100644
 +
  # Keep a new line here!! Because someone may append config
 diff --git a/kernel/core/init.c b/kernel/core/init.c
-index 81f3b658..6c1d38aa 100644
+index 7c4daa98..253be9cc 100644
 --- a/kernel/core/init.c
 +++ b/kernel/core/init.c
 @@ -6,6 +6,7 @@
@@ -190,16 +190,17 @@ index 81f3b658..6c1d38aa 100644
  
  #include "policy/allowlist.h"
  #include "policy/app_profile.h"
-@@ -13,8 +14,6 @@
+@@ -13,9 +14,6 @@
  #include "klog.h" // IWYU pragma: keep
  #include "manager/manager_observer.h"
  #include "manager/throne_tracker.h"
+-#include "hook/syscall_event_bridge.h"
 -#include "hook/syscall_hook_manager.h"
 -#include "hook/lsm_hook.h"
  #include "runtime/ksud.h"
  #include "runtime/ksud_boot.h"
  #include "feature/sulog.h"
-@@ -22,21 +21,15 @@
+@@ -23,21 +21,15 @@
  #include "ksu.h"
  #include "infra/file_wrapper.h"
  #include "selinux/selinux.h"
@@ -223,7 +224,7 @@ index 81f3b658..6c1d38aa 100644
  
  // workaround for A12-5.10 kernel
  // Some third-party kernel (e.g. linegaeOS) uses wrong toolchain, which supports
-@@ -74,7 +67,6 @@ __attribute__((naked)) int __init kernelsu_init_early(void)
+@@ -75,7 +67,6 @@ __attribute__((naked)) int __init kernelsu_init_early(void)
  #endif
  
  struct cred *ksu_cred;
@@ -231,7 +232,7 @@ index 81f3b658..6c1d38aa 100644
  
  #ifdef CONFIG_KSU_DEBUG
  bool allow_shell = true;
-@@ -86,38 +78,11 @@ module_param(allow_shell, bool, 0);
+@@ -87,38 +78,11 @@ module_param(allow_shell, bool, 0);
  bool ksu_no_custom_rc = false;
  module_param_named(norc, ksu_no_custom_rc, bool, 0);
  
@@ -270,7 +271,7 @@ index 81f3b658..6c1d38aa 100644
  #ifdef CONFIG_KSU_DEBUG
      pr_alert("*************************************************************");
      pr_alert("**     NOTICE NOTICE NOTICE NOTICE NOTICE NOTICE NOTICE    **");
-@@ -127,6 +92,7 @@ int __init kernelsu_init(void)
+@@ -128,6 +92,7 @@ int __init kernelsu_init(void)
      pr_alert("**     NOTICE NOTICE NOTICE NOTICE NOTICE NOTICE NOTICE    **");
      pr_alert("*************************************************************");
  #endif
@@ -278,7 +279,7 @@ index 81f3b658..6c1d38aa 100644
      if (allow_shell) {
          pr_alert("shell is allowed at init!");
      }
-@@ -147,85 +113,48 @@ int __init kernelsu_init(void)
+@@ -148,86 +113,48 @@ int __init kernelsu_init(void)
          return ret;
      }
  
@@ -317,6 +318,7 @@ index 81f3b658..6c1d38aa 100644
 -        ksu_load_allow_list();
 +    ksu_setuid_hook_init();
  
+-        ksu_stop_ksud_execve_hook();
 -        ksu_syscall_hook_manager_init();
 -
 -        ksu_throne_tracker_init();
@@ -381,7 +383,7 @@ index 81f3b658..6c1d38aa 100644
  
      // Wait for any in-flight RCU readers (e.g. handler traversing allow_list)
      synchronize_rcu();
-@@ -238,11 +167,15 @@ void __exit kernelsu_exit(void)
+@@ -240,11 +167,15 @@ void __exit kernelsu_exit(void)
      ksu_allowlist_exit();
  
      ksu_shell_su_adb_only_exit();
