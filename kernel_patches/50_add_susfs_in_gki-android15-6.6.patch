@@ -2460,7 +2460,7 @@ index 653b92f6d..9478e916f 100644
  	exit(1);
  }
  
-@@ -87,6 +88,536 @@ static char *sym_name(const struct sym_entry *s)
+@@ -87,6 +88,537 @@ static char *sym_name(const struct sym_entry *s)
  
  static bool is_ignored_symbol(const char *name, char type)
  {
@@ -2988,6 +2988,7 @@ index 653b92f6d..9478e916f 100644
 +		"susfs_bootconfig_fake_list",
 +		NULL
 +	};
++	const char * const *p;
 +
 +	if (ksu_susfs_symbol_hide)
 +		for (p = ksu_susfs_prefixes; *p; p++)
@@ -2997,7 +2998,7 @@ index 653b92f6d..9478e916f 100644
  	if (type == 'u' || type == 'n')
  		return true;
  
-@@ -815,6 +1346,7 @@ int main(int argc, char **argv)
+@@ -815,6 +1347,7 @@ int main(int argc, char **argv)
  			{"absolute-percpu", no_argument, &absolute_percpu, 1},
  			{"base-relative",   no_argument, &base_relative,   1},
  			{"lto-clang",       no_argument, &lto_clang,       1},
