@@ -3278,7 +3278,7 @@ index 09384def..70c67562 100644
 +                             struct user_arg_ptr *envp, int *flags);
  #endif
 diff --git a/kernel/runtime/ksud_integration.c b/kernel/runtime/ksud_integration.c
-index a4fb4138..1a2fb61c 100644
+index 67cd9087..0c4f9915 100644
 --- a/kernel/runtime/ksud_integration.c
 +++ b/kernel/runtime/ksud_integration.c
 @@ -11,7 +11,6 @@
@@ -3472,7 +3472,7 @@ index a4fb4138..1a2fb61c 100644
  {
      struct file *file = fget(fd);
      if (!file) {
-@@ -488,12 +471,15 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
+@@ -494,23 +477,25 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
  {
      if (*type == EV_KEY && *code == KEY_VOLUMEDOWN) {
          int val = *value;
@@ -3491,7 +3491,20 @@ index a4fb4138..1a2fb61c 100644
          }
      }
  
-@@ -508,12 +494,11 @@ bool ksu_is_safe_mode()
+     if (*type == EV_KEY && *code == KEY_VOLUMEUP) {
+         int val = *value;
+         if (val) {
++            if (is_volumeup_enough(volumeup_pressed_count))
++                return 0;
+             // key pressed, count it
+             volumeup_pressed_count += 1;
+-            if (is_volumeup_enough(volumeup_pressed_count)) {
+-                ksu_stop_input_hook_runtime();
+-            }
+         }
+     }
+ 
+@@ -530,12 +515,11 @@ bool ksu_is_safe_mode()
          return true;
      }
  
@@ -3508,7 +3521,7 @@ index a4fb4138..1a2fb61c 100644
  
      pr_info("volumedown_pressed_count: %d\n", volumedown_pressed_count);
      if (is_volumedown_enough(volumedown_pressed_count)) {
-@@ -526,66 +511,13 @@ bool ksu_is_safe_mode()
+@@ -548,66 +532,13 @@ bool ksu_is_safe_mode()
      return false;
  }
  
@@ -3537,8 +3550,7 @@ index a4fb4138..1a2fb61c 100644
 -}
 -
 -void ksu_execve_hook_ksud(const struct pt_regs *regs)
-+void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)
- {
+-{
 -    const char __user *filename_user = (const char __user *)PT_REGS_SYSCALL_PARM1(regs);
 -    const char __user *const __user *argv_user = (const char __user *const __user *)PT_REGS_PARM2(regs);
 -
@@ -3555,7 +3567,8 @@ index a4fb4138..1a2fb61c 100644
 -
 -static long (*orig_sys_read)(const struct pt_regs *regs);
 -static long ksu_sys_read(const struct pt_regs *regs)
--{
++void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)
+ {
 -    unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
 -    char __user **buf_ptr = (char __user **)&PT_REGS_PARM2(regs);
 -    size_t *count_ptr = (size_t *)&PT_REGS_PARM3(regs);
@@ -3579,7 +3592,7 @@ index a4fb4138..1a2fb61c 100644
      if (file) {
          if (is_init_rc(file)) {
              pr_info("stat init.rc");
-@@ -595,84 +527,20 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
+@@ -617,84 +548,20 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
          fput(file);
      }
  
@@ -3600,7 +3613,10 @@ index a4fb4138..1a2fb61c 100644
 -        } else {
 -            pr_err("read statbuf 0x%lx failed", (unsigned long)st_size_ptr);
 -        }
--    }
++        extra = ksu_rc_len + module_rc_len;
++        *kstat_size_ptr = orig_size + extra;
++        pr_info("adding rc len: %lld -> %lld (static=%zu module=%zu)", orig_size, *kstat_size_ptr, ksu_rc_len, module_rc_len);
+     }
 -
 -    return ret;
 -}
@@ -3635,10 +3651,7 @@ index a4fb4138..1a2fb61c 100644
 -    static bool input_hook_stopped = false;
 -    if (input_hook_stopped) {
 -        return;
-+        extra = ksu_rc_len + module_rc_len;
-+        *kstat_size_ptr = orig_size + extra;
-+        pr_info("adding rc len: %lld -> %lld (static=%zu module=%zu)", orig_size, *kstat_size_ptr, ksu_rc_len, module_rc_len);
-     }
+-    }
 -    input_hook_stopped = true;
 -    schedule_work(&stop_input_hook_work);
  }
@@ -4069,7 +4082,7 @@ index 635ec01c..c7b28b86 100644
  int ksu_sulog_emit_grant_root(int retval, __u32 uid, __u32 euid, gfp_t gfp);
  
 diff --git a/kernel/supercall/dispatch.c b/kernel/supercall/dispatch.c
-index b2eca6e4..67d85b07 100644
+index 17181182..83c0440d 100644
 --- a/kernel/supercall/dispatch.c
 +++ b/kernel/supercall/dispatch.c
 @@ -8,6 +8,8 @@
@@ -4159,7 +4172,7 @@ index b2eca6e4..67d85b07 100644
          }
          break;
      }
-@@ -397,7 +379,6 @@ static int do_set_app_profile(void __user *arg)
+@@ -415,7 +397,6 @@ static int do_set_app_profile(void __user *arg)
      ret = ksu_set_app_profile(&cmd.profile);
      if (!ret) {
          ksu_persistent_allow_list();
@@ -4167,7 +4180,7 @@ index b2eca6e4..67d85b07 100644
      }
      return ret;
  }
-@@ -480,49 +461,32 @@ static int do_manage_mark(void __user *arg)
+@@ -498,49 +479,32 @@ static int do_manage_mark(void __user *arg)
      }
  
      switch (cmd.operation) {
@@ -4238,7 +4251,7 @@ index b2eca6e4..67d85b07 100644
      }
      if (copy_to_user(arg, &cmd, sizeof(cmd))) {
          pr_err("manage_mark: copy_to_user failed\n");
-@@ -532,6 +496,95 @@ static int do_manage_mark(void __user *arg)
+@@ -550,6 +514,95 @@ static int do_manage_mark(void __user *arg)
      return 0;
  }
  
