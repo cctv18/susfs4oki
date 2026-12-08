@@ -2497,7 +2497,7 @@ index daca4ccad..20a632e2e 100644
  		if (IS_ERR(page)) {
  			/* We might need to expand the stack to access it */
 diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
-index 03852da3d..d10a819f4 100644
+index 03852da3d..dea45ec86 100644
 --- a/scripts/kallsyms.c
 +++ b/scripts/kallsyms.c
 @@ -70,10 +70,11 @@ static int token_profit[0x10000];
@@ -3046,7 +3046,7 @@ index 03852da3d..d10a819f4 100644
 +
 +	if (ksu_susfs_symbol_hide)
 +		for (p = ksu_susfs_prefixes; *p; p++)
-+			if (!strncmp(name, *p, strlen(*p)))
++			if (!strcmp(name, *p))
 +				return true;
 +
  	if (type == 'u' || type == 'n')
