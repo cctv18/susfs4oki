@@ -2497,7 +2497,7 @@ index daca4ccad..20a632e2e 100644
  		if (IS_ERR(page)) {
  			/* We might need to expand the stack to access it */
 diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
-index 03852da3d..a85e42be4 100644
+index 03852da3d..d10a819f4 100644
 --- a/scripts/kallsyms.c
 +++ b/scripts/kallsyms.c
 @@ -70,10 +70,11 @@ static int token_profit[0x10000];
@@ -2513,7 +2513,7 @@ index 03852da3d..a85e42be4 100644
  	exit(1);
  }
  
-@@ -84,6 +85,536 @@ static char *sym_name(const struct sym_entry *s)
+@@ -84,6 +85,538 @@ static char *sym_name(const struct sym_entry *s)
  
  static bool is_ignored_symbol(const char *name, char type)
  {
@@ -3042,6 +3042,8 @@ index 03852da3d..a85e42be4 100644
 +		NULL
 +	};
 +
++	const char * const *p;
++
 +	if (ksu_susfs_symbol_hide)
 +		for (p = ksu_susfs_prefixes; *p; p++)
 +			if (!strncmp(name, *p, strlen(*p)))
@@ -3050,7 +3052,7 @@ index 03852da3d..a85e42be4 100644
  	if (type == 'u' || type == 'n')
  		return true;
  
-@@ -763,6 +1294,7 @@ int main(int argc, char **argv)
+@@ -763,6 +1296,7 @@ int main(int argc, char **argv)
  		static const struct option long_options[] = {
  			{"all-symbols",     no_argument, &all_symbols,     1},
  			{"absolute-percpu", no_argument, &absolute_percpu, 1},
