@@ -2280,7 +2280,7 @@ index 003f86b6..180743e6 100644
 -    path_put(&path);
 -    return true;
 -}
-+    if (!is_init(get_current_cred()))
++    if (!is_init(current_cred()))
 +        return -EINVAL;
  
 -long ksu_handle_faccessat_sucompat(int orig_nr, struct pt_regs *regs)
