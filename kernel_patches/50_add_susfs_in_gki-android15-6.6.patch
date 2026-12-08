@@ -2443,7 +2443,7 @@ index 1f8011193..b5ea74223 100644
  		if (IS_ERR_OR_NULL(page)) {
  			/* We might need to expand the stack to access it */
 diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
-index 653b92f6d..9478e916f 100644
+index 653b92f6d..a3f076879 100644
 --- a/scripts/kallsyms.c
 +++ b/scripts/kallsyms.c
 @@ -72,11 +72,12 @@ static int token_profit[0x10000];
