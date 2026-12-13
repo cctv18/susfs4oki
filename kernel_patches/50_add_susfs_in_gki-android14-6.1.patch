@@ -2408,7 +2408,7 @@ index c17bdc64e..584a3a426 100644
  				gup_flags, &page, &vma, NULL);
  		if (ret <= 0) {
 diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
-index ff8cce175..63a5f85a4 100644
+index ff8cce175..872831241 100644
 --- a/scripts/kallsyms.c
 +++ b/scripts/kallsyms.c
 @@ -87,11 +87,12 @@ static int token_profit[0x10000];
@@ -2425,7 +2425,7 @@ index ff8cce175..63a5f85a4 100644
  	exit(1);
  }
  
-@@ -102,6 +103,575 @@ static char *sym_name(const struct sym_entry *s)
+@@ -102,6 +103,576 @@ static char *sym_name(const struct sym_entry *s)
  
  static bool is_ignored_symbol(const char *name, char type)
  {
@@ -2981,6 +2981,7 @@ index ff8cce175..63a5f85a4 100644
 +		"susfs_sus_path_app_strings_running",
 +		"susfs_sus_path_app_strings_worker",
 +		"susfs_sus_vma_addr_end",
++		"susfs_sus_vma_addr_start",
 +		"susfs_switch_to_ksu_domain",
 +		"susfs_uname_seqlock",
 +		"susfs_update_sus_kstat",
@@ -3001,7 +3002,7 @@ index ff8cce175..63a5f85a4 100644
  	/* Symbol names that exactly match to the following are ignored.*/
  	static const char * const ignored_symbols[] = {
  		/*
-@@ -158,6 +728,11 @@ static bool is_ignored_symbol(const char *name, char type)
+@@ -158,6 +729,11 @@ static bool is_ignored_symbol(const char *name, char type)
  
  	const char * const *p;
  
@@ -3013,7 +3014,7 @@ index ff8cce175..63a5f85a4 100644
  	for (p = ignored_symbols; *p; p++)
  		if (!strcmp(name, *p))
  			return true;
-@@ -892,6 +1467,7 @@ int main(int argc, char **argv)
+@@ -892,6 +1468,7 @@ int main(int argc, char **argv)
  			{"absolute-percpu", no_argument, &absolute_percpu, 1},
  			{"base-relative",   no_argument, &base_relative,   1},
  			{"lto-clang",       no_argument, &lto_clang,       1},
