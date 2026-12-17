@@ -2620,7 +2620,7 @@ index 5e2cfe11..f2f1f3f3 100644
 +#endif
 \ No newline at end of file
 diff --git a/kernel/hook/setuid_hook.c b/kernel/hook/setuid_hook.c
-index 208c9199..1f1e91be 100644
+index f178275a..1f1e91be 100644
 --- a/kernel/hook/setuid_hook.c
 +++ b/kernel/hook/setuid_hook.c
 @@ -11,6 +11,8 @@
@@ -2706,7 +2706,6 @@ index 208c9199..1f1e91be 100644
 -    if (unlikely(is_uid_manager(new_uid))) {
 -        spin_lock_irq(&current->sighand->siglock);
 -        ksu_seccomp_allow_cache(current->seccomp.filter, __NR_reboot);
--        ksu_set_task_tracepoint_flag(current);
 -        spin_unlock_irq(&current->sighand->siglock);
 +static int handle_zygote_next_setresuid(uid_t ruid) {
 +    // Check if spawned process is isolated service first, and force to do umount if so
@@ -2717,6 +2716,7 @@ index 208c9199..1f1e91be 100644
 +        goto do_susfs_work;
 +    }
  
+-        ksu_mark_task(current, true);
 +    // - Since ksu maanger app uid is excluded in allow_list_arr, so ksu_uid_should_umount(manager_uid)
 +    //   will always return true, that's why we need to explicitly check if new_uid belongs to
 +    //   ksu manager.
@@ -2734,9 +2734,9 @@ index 208c9199..1f1e91be 100644
 -            ksu_seccomp_allow_cache(current->seccomp.filter, __NR_reboot);
 -            spin_unlock_irq(&current->sighand->siglock);
 -        }
--        ksu_set_task_tracepoint_flag(current);
+-        ksu_mark_task(current, true);
 -    } else {
--        ksu_clear_task_tracepoint_flag_if_needed(current);
+-        ksu_unmark_current();
 +    // - Check if spawned process is normal user app and needs to be umounted
 +    // - Now app_profile for webview_zygote is available in KernelSU manager
 +    if (likely(is_appuid(ruid) && ksu_uid_should_umount(ruid))) {
@@ -2927,7 +2927,7 @@ index 0aa3c5f6..5f81fe2e 100644
      return !__ksu_is_allow_uid(uid);
  #else
 diff --git a/kernel/policy/app_profile.c b/kernel/policy/app_profile.c
-index 10d03262..33cd6779 100644
+index ae8b84d8..33cd6779 100644
 --- a/kernel/policy/app_profile.c
 +++ b/kernel/policy/app_profile.c
 @@ -1,6 +1,3 @@
@@ -3016,7 +3016,7 @@ index 10d03262..33cd6779 100644
      memcpy(&cred->cap_permitted, &profile->capabilities.effective, sizeof(cred->cap_permitted));
      memcpy(&cred->cap_bset, &profile->capabilities.effective, sizeof(cred->cap_bset));
      if (profile->uid != 0) {
-@@ -204,16 +180,13 @@ int escape_with_root_profile(void)
+@@ -204,18 +180,13 @@ int escape_with_root_profile(void)
  
      commit_creds(cred);
  
@@ -3028,14 +3028,16 @@ index 10d03262..33cd6779 100644
          set_thread_flag(TIF_KSU_DISABLE_ESCAPE_WITH_ROOT);
      }
  
+-    rcu_read_lock();
 -    for_each_thread (p, t) {
--        ksu_set_task_tracepoint_flag(t);
+-        ksu_mark_task(t, true);
 -    }
+-    rcu_read_unlock();
 -
      setup_mount_ns(profile->namespaces);
      ksu_put_root_profile(profile);
      return 0;
-@@ -225,31 +198,16 @@ out_abort_creds:
+@@ -227,31 +198,16 @@ out_abort_creds:
      return ret;
  }
  
