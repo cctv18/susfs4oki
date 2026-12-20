@@ -1483,7 +1483,7 @@ index c79267d5f..00d1fa464 100644
 +	}
 +#endif // #ifdef CONFIG_KSU_SUSFS_SUS_MAP
 +
- 	if (!vma_pages(vma))
+ 	if (!vma_data_pages(vma))
  		goto show_pad;
  
 @@ -1363,7 +1412,15 @@ static int show_smaps_rollup(struct seq_file *m, void *v)
